@@ -48,13 +48,54 @@ const select=document.getElementById('buoySelect');let hc,pc;
 const fmt=(v,n)=>v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)===-999?'—':Number(v).toFixed(n);
 function compass(deg){if(deg===null||deg===undefined||!Number.isFinite(Number(deg))||Number(deg)===-999)return '—';const dirs=['N','NE','E','SE','S','SW','W','NW'];return dirs[Math.round(Number(deg)/45)%8]+' '+Math.round(Number(deg))+'°';}
 function options(unit){return{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9bb2c1',maxTicksLimit:6,maxRotation:0},grid:{color:'#24485d'}},y:{beginAtZero:true,ticks:{color:'#9bb2c1'},grid:{color:'#24485d'},title:{display:true,text:unit,color:'#9bb2c1'}}}}}
-function render(data,buoy,cached=false){const rows=(data.table?.rows||[]).filter(r=>r[1]);if(!rows.length)throw Error('No observations returned for '+buoy);
-const r=rows[rows.length-1],stamp=new Date(r[1]);document.getElementById('hs').textContent=fmt(r[2],2);
-document.getElementById('tp').innerHTML=fmt(r[3],1)+' <i class="unit">s</i>';document.getElementById('hmax').innerHTML=fmt(r[4],2)+' <i class="unit">m</i>';document.getElementById('tmax').innerHTML=fmt(r[5],1)+' <i class="unit">s</i>';document.getElementById('dir').textContent=fmt(r[6],0);document.getElementById('windSpeed').innerHTML=fmt(r[8],1)+' <i class="unit">kn</i>';document.getElementById('windDirection').textContent=compass(r[7]);document.getElementById('windGust').innerHTML=fmt(r[9],1)+' <i class="unit">kn</i>';
-document.getElementById('summary').textContent=buoy+' buoy · observation '+stamp.toLocaleString();document.getElementById('updated').textContent=(cached?'Saved observation · ':'Updated ')+stamp.toLocaleString()+' · Marine Institute Ireland';
-const labels=rows.map(x=>new Date(x[1]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));const base={type:'line',options:options(''),data:{labels,datasets:[{data:[],borderColor:'#56d4e5',backgroundColor:'#56d4e51c',fill:true,tension:.28,pointRadius:0,borderWidth:2}]}};if(hc)hc.destroy();if(pc)pc.destroy();
-hc=new Chart(document.getElementById('heightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave height',data:rows.map(x=>x[2])}]}});pc=new Chart(document.getElementById('periodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave period',data:rows.map(x=>x[3]),borderColor:'#9b9cf5',backgroundColor:'#9b9cf51c'}]}});
-document.getElementById('status').textContent=cached?'Live feed unavailable; showing saved data.':'Live feed connected · refreshes every 10 minutes.';document.getElementById('status').className='status'+(cached?' error':'');}
-async function load(){const buoy=select.value,key='astrosurfer-buoy-'+buoy;document.getElementById('status').textContent='Loading '+buoy+' observations…';try{const url='https://erddap.marine.ie/erddap/tabledap/IWBNetwork.json?station_id,time,WaveHeight,WavePeriod,Hmax,Tp,MeanWaveDirection,WindDirection,WindSpeed,Gust&station_id="'+buoy+'"&time>=now-36hours&orderBy("time")';const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();if(!data.table?.rows)throw Error('Unexpected feed response');localStorage.setItem(key,JSON.stringify(data));render(data,buoy);}catch(e){const saved=localStorage.getItem(key);if(saved){try{render(JSON.parse(saved),buoy,true)}catch(err){document.getElementById('status').textContent=err.message;}}else{document.getElementById('status').textContent='Unable to load buoy data: '+e.message;document.getElementById('status').className='status error';}}}
+function clearDisplay(message){
+ document.getElementById('dir').textContent='—';
+ document.getElementById('hs').textContent='—';
+ document.getElementById('tp').innerHTML='— <i class="unit">s</i>';
+ document.getElementById('hmax').innerHTML='— <i class="unit">m</i>';
+ document.getElementById('tmax').innerHTML='— <i class="unit">s</i>';
+ document.getElementById('windDirection').textContent='—';
+ document.getElementById('windSpeed').innerHTML='— <i class="unit">kn</i>';
+ document.getElementById('windGust').innerHTML='— <i class="unit">kn</i>';
+ document.getElementById('summary').textContent=message;
+ document.getElementById('updated').textContent='Data source: Marine Institute Ireland';
+ if(hc){hc.destroy();hc=null;}if(pc){pc.destroy();pc=null;}
+ document.getElementById('status').textContent=message;
+ document.getElementById('status').className='status error';
+}
+function render(data,buoy){
+ const rows=(data.table?.rows||[]).filter(r=>r[1]&&r.slice(2).some(v=>v!==null&&v!==undefined&&Number(v)!==-999));
+ if(!rows.length){clearDisplay('No data currently available from '+buoy+'.');return;}
+ const r=rows[rows.length-1],stamp=new Date(r[1]);
+ document.getElementById('hs').textContent=fmt(r[2],2);
+ document.getElementById('tp').innerHTML=fmt(r[3],1)+' <i class="unit">s</i>';
+ document.getElementById('hmax').innerHTML=fmt(r[4],2)+' <i class="unit">m</i>';
+ document.getElementById('tmax').innerHTML=fmt(r[5],1)+' <i class="unit">s</i>';
+ document.getElementById('dir').textContent=fmt(r[6],0);
+ document.getElementById('windSpeed').innerHTML=fmt(r[8],1)+' <i class="unit">kn</i>';
+ document.getElementById('windDirection').textContent=compass(r[7]);
+ document.getElementById('windGust').innerHTML=fmt(r[9],1)+' <i class="unit">kn</i>';
+ document.getElementById('summary').textContent=buoy+' buoy · observation '+stamp.toLocaleString();
+ document.getElementById('updated').textContent='Updated '+stamp.toLocaleString()+' · Marine Institute Ireland';
+ const labels=rows.map(x=>new Date(x[1]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ const base={type:'line',options:options(''),data:{labels,datasets:[{data:[],borderColor:'#56d4e5',backgroundColor:'#56d4e51c',fill:true,tension:.28,pointRadius:0,borderWidth:2}]}};
+ if(hc)hc.destroy();if(pc)pc.destroy();
+ hc=new Chart(document.getElementById('heightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave height',data:rows.map(x=>x[2])}]}});
+ pc=new Chart(document.getElementById('periodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave period',data:rows.map(x=>x[3]),borderColor:'#9b9cf5',backgroundColor:'#9b9cf51c'}]}});
+ document.getElementById('status').textContent='Live feed connected · refreshes every 10 minutes.';
+ document.getElementById('status').className='status';
+}
+async function load(){
+ const buoy=select.value;
+ clearDisplay('Loading '+buoy+' observations…');
+ try{
+  const url='https://erddap.marine.ie/erddap/tabledap/IWBNetwork.json?station_id,time,WaveHeight,WavePeriod,Hmax,Tp,MeanWaveDirection,WindDirection,WindSpeed,Gust&station_id="'+buoy+'"&time>=now-36hours&orderBy("time")';
+  const res=await fetch(url,{cache:'no-store'});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const data=await res.json();
+  if(!data.table?.rows)throw Error('Unexpected feed response');
+  render(data,buoy);
+ }catch(e){clearDisplay('Unable to load current data for '+buoy+'. '+e.message);}
+}
 select.addEventListener('change',load);load();setInterval(load,600000);if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
