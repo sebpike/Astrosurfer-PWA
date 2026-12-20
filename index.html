@@ -154,10 +154,10 @@ async function loadPws(){
     .filter(q=>q.t&&Number.isFinite(q.t.getTime())&&q.t.getTime()>=cut&&q.speed!=null)
     .sort((x,y)=>x.t-y.t);
    if(!rows.length){
-    const timed=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch;const t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;return {t,speed:q.metric?.windSpeed,keys:Object.keys(q.metric||{})};}).filter(q=>q.t&&Number.isFinite(q.t.getTime()));
+    const timed=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch;const t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;const m=q.metric||{};return {t,speed:m.windSpeedAvg??m.windSpeed??m.windSpeedHigh,gust:m.windGustHigh??m.windGust,keys:Object.keys(m)};}).filter(q=>q.t&&Number.isFinite(q.t.getTime()));
     const newest=timed.reduce((a,q)=>!a||q.t>a.t?q:a,null);
     const recent=timed.filter(q=>q.t.getTime()>=cut),withSpeed=recent.filter(q=>q.speed!=null);
-    historyNote="History returned "+all.length+" observations; "+recent.length+" within 6h, "+withSpeed.length+" with wind speed. Newest: "+(newest?newest.t.toISOString():"unknown")+". Metric fields: "+(newest?newest.keys.join(", "):"none")+".";
+    historyNote="History returned "+all.length+" observations; "+recent.length+" within 6h, "+withSpeed.length+" with usable wind speed. Newest: "+(newest?newest.t.toISOString():"unknown")+". Latest avg/high/gust: "+(newest?[newest.speed,newest.gust].join("/"):"unknown")+". Fields: "+(newest?newest.keys.join(", "):"none")+".";
    }else{
     const labels=rows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),w=rows.map(q=>Number(q.speed)*KNOTS),gs=rows.map(q=>Number(q.gust??q.speed)*KNOTS);
     pwsWindChart.data.labels=labels;pwsWindChart.data.datasets[0].data=w;pwsWindChart.update();
