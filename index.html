@@ -196,7 +196,7 @@ async function loadPws(){
 }
 
 const wgSelect=document.getElementById("wgModel");
-let wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
+let wgMix=null,wgSpot=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
 const wgFirst=(f,keys)=>{for(const k of keys)if(Array.isArray(f[k]))return f[k];return null;};
 const wgLabel=t=>{const d=new Date(t);return Number.isNaN(d.getTime())?String(t):d.toLocaleString([], {weekday:"short",hour:"2-digit",day:"numeric",month:"short"});};
 const wgUnit=(k)=>wgRaw?.units?.[k]||"";
@@ -205,9 +205,9 @@ function wgChart(canvas,labels,datasets,unit,minZero=true){
  return new Chart(canvas,{type:"line",data:{labels,datasets},options:opts});
 }
 function wgRender(modelKey){
- if(!wgRaw)return;
- const mix=modelKey==="mix",arr=mix?(wgRaw.mix_models||[]):(wgRaw.forecasts||[]);
- const f=mix?(wgRaw.forecasts||[])[0]:(wgRaw.forecasts||[]).find(x=>x.model===modelKey);
+ const mix=modelKey==="mix";wgRaw=mix?wgMix:wgSpot;if(!wgRaw)return;
+ const arr=mix?(wgRaw.mix_models||[]):(wgRaw.forecasts||[]);
+ const f=(wgRaw.forecasts||[]).find(x=>mix||x.model===modelKey);
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
  const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WINDDIR"]),temp=wgFirst(f,["TMP"]);
  const valid=(a)=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
@@ -235,7 +235,7 @@ async function loadWindguru(){
   const mix=await mixRes.json(),spot=await spotRes.json();
   if(!mixRes.ok)throw Error(mix.error||"Windguru Mix request returned "+mixRes.status);
   if(!spotRes.ok)throw Error(spot.error||"Individual model request returned "+spotRes.status);
-  wgRaw=mix;
+  wgMix=mix;wgSpot=spot;wgRaw=wgMix;
   const models=spot.forecasts||[];
   wgSelect.innerHTML='<option value="mix">Windguru Mix</option>'+models.map(m=>'<option value="'+String(m.model).replace(/[^a-zA-Z0-9_-]/g,"")+'">'+String(m.model_name||m.model).replace(/[&<>"]/g,"")+'</option>').join("");
   wgSelect.value="mix";wgRender("mix");
@@ -245,9 +245,8 @@ wgSelect.addEventListener("change",async()=>{
  const v=wgSelect.value;
  if(v==="mix"){wgRender("mix");return;}
  try{
-  const r=await fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"}),data=await r.json();
-  if(!r.ok)throw Error(data.error||"Request failed");
-  wgRaw=data;wgRender(v);
+  if(!wgSpot){const r=await fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"});wgSpot=await r.json();if(!r.ok)throw Error(wgSpot.error||"Request failed");}
+  wgRender(v);
  }catch(e){document.getElementById("wgStatus").textContent="Unable to load selected model: "+e.message;}
 });
 loadWindguru();
