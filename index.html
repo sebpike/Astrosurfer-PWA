@@ -65,7 +65,18 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <div class="chart-card"><div class="chart-title"><span style="color:#56d4e5">● Wind speed</span> &nbsp; <span style="color:#f4bd65">● Gust</span> · knots</div><div class="pws-chart"><canvas id="pwsCombinedChart"></canvas></div></div>
 <div class="chart-card"><div class="chart-title">Wind direction · degrees true (0° = N)</div><div class="pws-chart"><canvas id="pwsDirectionChart"></canvas></div></div>
 <div class="status" id="pwsStatus">Loading local weather…</div></section>
-</main><nav><div class="nav"><button><span>〰</span>Buoys</button><button id="pwsNav"><span>☀</span>PWS</button><button disabled><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
+<section id="forecastSection" class="pws-panel">
+<div class="section" style="margin:0 0 8px"><h2>Garretstown forecast</h2><small>Windguru · spot 47757</small></div>
+<p class="pws-sub" style="line-height:1.55;margin:0 0 16px">Compare the Windguru model blend with individual weather models and available wave models. The official forecast opens directly from Windguru while we confirm the permitted integration method.</p>
+<a href="https://www.windguru.cz/47757" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#16465d;border:1px solid #286078;color:#f2f7fa;border-radius:13px;padding:14px;font-weight:700">Open Garretstown forecast ↗</a>
+<div class="pws-grid" style="margin-top:14px">
+<div class="pws-tile"><div class="name">Location</div><div class="val">Garretstown</div></div>
+<div class="pws-tile"><div class="name">Spot ID</div><div class="val">47757</div></div>
+<div class="pws-tile"><div class="name">Forecast source</div><div class="val">Windguru</div></div>
+</div>
+<div class="status">Direct model data and an in-app forecast view can be added once Windguru confirms the appropriate access for this private app.</div>
+</section>
+</main><nav><div class="nav"><button id="buoysNav"><span>〰</span>Buoys</button><button id="pwsNav"><span>☀</span>PWS</button><button id="forecastNav"><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
 <script>
 const select=document.getElementById('buoySelect');let hc,pc;
 const fmt=(v,n)=>v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)===-999?'—':Number(v).toFixed(n);
@@ -174,6 +185,6 @@ async function loadPws(){
   s.className=historyNote?"status error":"status";
  }catch(e){s.textContent="Unable to load current PWS data: "+e.message;s.className="status error";}
 }
-document.getElementById("pwsNav").addEventListener("click",()=>document.getElementById("pwsSection").scrollIntoView({behavior:"smooth"}));loadPws();setInterval(loadPws,60000);
+document.getElementById("buoysNav").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));document.getElementById("pwsNav").addEventListener("click",()=>document.getElementById("pwsSection").scrollIntoView({behavior:"smooth"}));document.getElementById("forecastNav").addEventListener("click",()=>document.getElementById("forecastSection").scrollIntoView({behavior:"smooth"}));loadPws();setInterval(loadPws,60000);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
