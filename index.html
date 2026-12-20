@@ -150,7 +150,7 @@ async function loadPws(){
    const b=await fetch("/.netlify/functions/pws?type=history",{cache:"no-store"});
    if(!b.ok)throw Error("History feed HTTP "+b.status);
    const hist=await b.json(),all=hist.observations||[],cut=Date.now()-21600000;
-   const rows=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch;const t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;return {t,speed:q.metric?.windSpeed,gust:q.metric?.windGust,dir:q.winddir??q.windDir};})
+   const rows=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch;const t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;return {t,speed:q.metric?.windSpeedAvg??q.metric?.windSpeed??q.metric?.windSpeedHigh,gust:q.metric?.windGustHigh??q.metric?.windGust??q.metric?.windSpeedHigh,dir:q.winddir??q.windDir};})
     .filter(q=>q.t&&Number.isFinite(q.t.getTime())&&q.t.getTime()>=cut&&q.speed!=null)
     .sort((x,y)=>x.t-y.t);
    if(!rows.length){
