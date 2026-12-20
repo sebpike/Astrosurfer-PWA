@@ -1,0 +1,1 @@
+{"name":"Astrosurfer Marine Dashboard","short_name":"Astrosurfer","description":"Irish marine buoy conditions and wave history","start_url":"./","scope":"./","display":"standalone","background_color":"#071b2b","theme_color":"#071b2b","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
