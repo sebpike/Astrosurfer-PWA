@@ -161,11 +161,13 @@ async function loadPws(){
 
    }else{
     const labels=rows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),w=rows.map(q=>Number(q.speed)*KNOTS),gs=rows.map(q=>Number(q.gust??q.speed)*KNOTS);
+    const directionRows=rows.map(q=>({dir:q.dir,speed:Number(q.speed)}));
+    const validDirections=directionRows.filter(q=>q.dir!=null&&Number.isFinite(Number(q.dir))&&q.speed>0.1);
     pwsCombinedChart.data.labels=labels;pwsCombinedChart.data.datasets[0].data=w;pwsCombinedChart.data.datasets[1].data=gs;pwsCombinedChart.update();
-    pwsDirectionChart.data.labels=labels;pwsDirectionChart.data.datasets[0].data=rows.map(q=>q.dir);pwsDirectionChart.update();
+    pwsDirectionChart.data.labels=labels;pwsDirectionChart.data.datasets[0].data=directionRows.map(q=>q.speed>0.1&&q.dir!=null&&Number.isFinite(Number(q.dir))?Number(q.dir):null);pwsDirectionChart.update();
     document.getElementById("pwsAverage").textContent=pwsFmt(w.reduce((x,y)=>x+y,0)/w.length,1);
     document.getElementById("pwsMaxGust").textContent=pwsFmt(Math.max(...gs),1);
-    drawRose(rows);
+    drawRose(rows.filter(q=>Number(q.speed)>0.1&&q.dir!=null&&Number.isFinite(Number(q.dir))));
    }
   }catch(err){historyNote="Current readings are live; history unavailable: "+err.message;}
   s.textContent="Station ICOCORKK2 · updated "+new Date().toLocaleTimeString()+" · refreshes every 60 seconds."+ (historyNote?" "+historyNote:"");
