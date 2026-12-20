@@ -7,7 +7,7 @@
 <meta name="description" content="Live Irish marine buoy conditions and wave history.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>Astrosurfer · Buoys</title>
+<title>Astrosurfer · Marine & Weather</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#071b2b;--panel:#102b3e;--muted:#9bb2c1;--text:#f2f7fa;--accent:#56d4e5;--line:#24485d}
@@ -18,6 +18,14 @@ header{padding:24px 2px 18px;display:flex;justify-content:space-between;align-it
 .hero{background:linear-gradient(135deg,#16465d,#103248);border:1px solid #286078;border-radius:22px;padding:20px;margin-bottom:12px}.eyebrow{font-size:12px;color:#b8d5e1}.primary{display:flex;align-items:baseline;gap:8px;margin:7px 0}.primary strong{font-size:54px;letter-spacing:-.05em}.primary span{color:#c5e2ec}.hero-foot,.updated{font-size:12px;color:#b8d5e1}.wind-panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:16px 0}.wind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wind-value{font-size:20px;font-weight:700}.wind-note{font-size:11px;color:var(--muted);margin-top:12px}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-height:88px}.name{font-size:12px;color:var(--muted);margin-bottom:9px}.val{font-size:22px;font-weight:700}.unit{font-size:12px;color:var(--muted);font-weight:500}
 .section{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}.section h2{font-size:16px;margin:0}.section small{font-size:11px;color:var(--muted)}.chart-card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin-bottom:10px}.chart-title{font-size:13px;font-weight:650;margin-bottom:12px}.chart-box{height:185px;position:relative}.status{font-size:12px;color:var(--muted);padding:10px 2px;min-height:32px}.error{color:#ffb6a8}
+.pws-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.pws-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pws-tile{background:#17384c;border-radius:13px;padding:12px 9px;min-width:0}
+.pws-tile .val{font-size:20px;font-weight:700;margin-top:6px;overflow-wrap:anywhere}
+.pws-hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.pws-big{font-size:40px;font-weight:800}.pws-sub{font-size:12px;color:var(--muted)}
+.pws-chart{height:170px;position:relative}.windrose{display:block;width:min(100%,270px);height:auto;margin:auto}
+@media(max-width:390px){.pws-grid{gap:6px}.pws-tile{padding:10px 7px}.pws-tile .val{font-size:17px}}
 nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#071b2bf2;border-top:1px solid var(--line);display:flex;justify-content:center}.nav{width:min(760px,100%);display:grid;grid-template-columns:repeat(4,1fr)}.nav button{border:0;background:transparent;color:#91a9b8;padding:8px 3px;font:inherit;font-size:11px}.nav button:first-child{color:var(--accent)}.nav span{display:block;font-size:18px;margin-bottom:4px}
 @media(min-width:600px){.app{padding-left:24px;padding-right:24px}.metrics{grid-template-columns:repeat(4,1fr)}.metric:first-child{grid-column:span 2}}
 </style>
@@ -41,8 +49,23 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <div class="section"><h2>Wave history</h2><small>Previous 36 hours</small></div>
 <section class="chart-card"><div class="chart-title">Significant wave height · metres</div><div class="chart-box"><canvas id="heightChart"></canvas></div></section>
 <section class="chart-card"><div class="chart-title">Wave period · seconds</div><div class="chart-box"><canvas id="periodChart"></canvas></div></section>
-<div class="status" id="status" role="status">Connecting to Marine Institute…</div>
-</main><nav><div class="nav"><button><span>〰</span>Buoys</button><button disabled><span>☀</span>PWS</button><button disabled><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
+<div class="status" id="status" role="status">Connecting to Marine Institute…</div><section id="pwsSection" class="pws-panel">
+<div class="section" style="margin:0 0 14px"><h2>Local weather · ICOCORKK2</h2><small>Weather Underground</small></div>
+<div class="pws-hero"><div><div class="name">Wind speed</div><div class="pws-big" id="pwsSpeed">—</div><div class="pws-sub">knots</div><div class="name" style="margin-top:12px">Gust <strong id="pwsGust">—</strong> kn</div></div><div style="text-align:center"><div class="name">Wind direction</div><div class="pws-big" id="pwsDir">—</div><div class="pws-sub" id="pwsDegrees">—°</div></div></div>
+<div class="pws-grid" style="margin-top:16px">
+<div class="pws-tile"><div class="name">Temperature</div><div class="val" id="pwsTemp">—</div></div>
+<div class="pws-tile"><div class="name">Pressure</div><div class="val" id="pwsPressure">—</div></div>
+<div class="pws-tile"><div class="name">Humidity</div><div class="val" id="pwsHumidity">—</div></div>
+<div class="pws-tile"><div class="name">6h average</div><div class="val" id="pwsAverage">—</div><div class="pws-sub">knots</div></div>
+<div class="pws-tile"><div class="name">6h max gust</div><div class="val" id="pwsMaxGust">—</div><div class="pws-sub">knots</div></div>
+<div class="pws-tile"><div class="name">Beaufort</div><div class="val" id="pwsBeaufort">—</div></div>
+</div>
+<div class="section"><h2>Wind direction · last 6 hours</h2></div><canvas id="windRose" class="windrose" width="280" height="280"></canvas>
+<div class="section"><h2>Wind history</h2><small>Last 6 hours · knots</small></div>
+<div class="chart-card"><div class="chart-title">Wind speed</div><div class="pws-chart"><canvas id="pwsWindChart"></canvas></div></div>
+<div class="chart-card"><div class="chart-title">Wind gust</div><div class="pws-chart"><canvas id="pwsGustChart"></canvas></div></div>
+<div class="status" id="pwsStatus">Loading local weather…</div></section>
+</main><nav><div class="nav"><button><span>〰</span>Buoys</button><button id="pwsNav"><span>☀</span>PWS</button><button disabled><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
 <script>
 const select=document.getElementById('buoySelect');let hc,pc;
 const fmt=(v,n)=>v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)===-999?'—':Number(v).toFixed(n);
@@ -97,5 +120,29 @@ async function load(){
   render(data,buoy);
  }catch(e){clearDisplay('Unable to load current data for '+buoy+'. '+e.message);}
 }
-select.addEventListener('change',load);load();setInterval(load,600000);if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+select.addEventListener('change',load);load();setInterval(load,600000);
+
+const KNOTS=.539957,pwsFmt=(v,d=0)=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toFixed(d);
+const pwsDir=d=>{if(d==null||!Number.isFinite(Number(d)))return "—";const a=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];return a[Math.round(Number(d)/22.5)%16];};
+const pwsOpts={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9bb2c1",maxTicksLimit:6,maxRotation:0},grid:{color:"#24485d"}},y:{beginAtZero:true,ticks:{color:"#9bb2c1"},grid:{color:"#24485d"}}}};
+const pwsWindChart=new Chart(document.getElementById("pwsWindChart"),{type:"line",data:{labels:[],datasets:[{data:[],borderColor:"#56d4e5",borderWidth:2,tension:.25,pointRadius:1}]},options:pwsOpts});
+const pwsGustChart=new Chart(document.getElementById("pwsGustChart"),{type:"line",data:{labels:[],datasets:[{data:[],borderColor:"#f4bd65",borderWidth:2,tension:.25,pointRadius:1}]},options:pwsOpts});
+function drawRose(rows){const x=document.getElementById("windRose"),g=x.getContext("2d"),c=140,r=100,b=Array(8).fill(0),l=["N","NE","E","SE","S","SW","W","NW"];g.clearRect(0,0,280,280);rows.forEach(o=>{if(o.dir!=null&&Number.isFinite(Number(o.dir)))b[Math.round(o.dir/45)%8]++;});const m=Math.max(1,...b);g.strokeStyle="#426176";g.fillStyle="#9bb2c1";g.font="12px system-ui";g.textAlign="center";for(let i=1;i<=4;i++){g.beginPath();g.arc(c,c,r*i/4,0,7);g.stroke();}l.forEach((s,i)=>{const a=(i*45-90)*Math.PI/180;g.fillText(s,c+Math.cos(a)*119,c+Math.sin(a)*119);if(b[i]){g.beginPath();g.moveTo(c,c);g.arc(c,c,r*b[i]/m,a-Math.PI/8,a+Math.PI/8);g.closePath();g.fillStyle="#56d4e588";g.fill();g.strokeStyle="#56d4e5";g.stroke();}});}
+async function loadPws(){const s=document.getElementById("pwsStatus");try{
+const [a,b]=await Promise.all([fetch("/.netlify/functions/pws?type=current",{cache:"no-store"}),fetch("/.netlify/functions/pws?type=history",{cache:"no-store"})]);
+if(!a.ok||!b.ok)throw Error("Weather feed HTTP "+(!a.ok?a.status:b.status));
+const cur=await a.json(),hist=await b.json(),o=cur.observations?.[0];if(!o)throw Error("No current station observation");
+const speed=o.metric?.windSpeed,gust=o.metric?.windGust,dir=o.winddir;
+document.getElementById("pwsSpeed").textContent=pwsFmt(speed*KNOTS,1);document.getElementById("pwsGust").textContent=pwsFmt(gust*KNOTS,1);
+document.getElementById("pwsDir").textContent=pwsDir(dir);document.getElementById("pwsDegrees").textContent=pwsFmt(dir)+"°";
+document.getElementById("pwsTemp").textContent=pwsFmt(o.metric?.temp,1)+" °C";document.getElementById("pwsPressure").textContent=pwsFmt(o.metric?.pressure,1)+" hPa";document.getElementById("pwsHumidity").textContent=pwsFmt(o.humidity)+"%";
+const cut=Date.now()-21600000,rows=(hist.observations||[]).map(q=>({t:q.obsTimeUtc?new Date(q.obsTimeUtc):new Date(q.epoch*1000),speed:q.metric?.windSpeed,gust:q.metric?.windGust,dir:q.winddir})).filter(q=>q.t.getTime()>=cut&&q.speed!=null).sort((x,y)=>x.t-y.t);if(!rows.length)throw Error("No observations in last six hours");
+const labels=rows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),w=rows.map(q=>q.speed*KNOTS),gs=rows.map(q=>(q.gust??q.speed)*KNOTS);
+pwsWindChart.data.labels=labels;pwsWindChart.data.datasets[0].data=w;pwsWindChart.update();pwsGustChart.data.labels=labels;pwsGustChart.data.datasets[0].data=gs;pwsGustChart.update();
+document.getElementById("pwsAverage").textContent=pwsFmt(w.reduce((x,y)=>x+y,0)/w.length,1);document.getElementById("pwsMaxGust").textContent=pwsFmt(Math.max(...gs),1);
+const bf=[1,5,11,19,28,38,49,61,74,88,102,117].findIndex(x=>(speed||0)<=x);document.getElementById("pwsBeaufort").textContent=bf<0?12:bf;
+drawRose(rows);s.textContent="Station ICOCORKK2 · updated "+new Date().toLocaleTimeString()+" · refreshes every 60 seconds.";
+}catch(e){s.textContent="Unable to load PWS data: "+e.message;s.className="status error";}}
+document.getElementById("pwsNav").addEventListener("click",()=>document.getElementById("pwsSection").scrollIntoView({behavior:"smooth"}));loadPws();setInterval(loadPws,60000);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
