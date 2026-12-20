@@ -1,0 +1,20 @@
+exports.handler = async function (event) {
+  const key = process.env.WINDGURU_API_KEY;
+  if (!key) return { statusCode: 500, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "WINDGURU_API_KEY is not configured in Netlify" }) };
+  const type = event.queryStringParameters?.type || "mix";
+  if (type !== "mix" && type !== "spot") return { statusCode: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Use type=mix or type=spot" }) };
+  const endpoint = type === "mix" ? "/v1/forecast/spot/47757/mix" : "/v1/forecast/spot/47757";
+  try {
+    const response = await fetch("https://api.windguru.cz" + endpoint, {
+      headers: { "Authorization": "Bearer " + key, "Accept": "application/json" }
+    });
+    const body = await response.text();
+    return {
+      statusCode: response.status,
+      headers: { "content-type": "application/json", "cache-control": "public, max-age=900" },
+      body
+    };
+  } catch (error) {
+    return { statusCode: 502, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Windguru API request failed" }) };
+  }
+};
