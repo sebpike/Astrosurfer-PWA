@@ -274,11 +274,11 @@ function wgRender(modelKey){
  const cell=a=>Array.isArray(a)&&a[i]!=null&&Number.isFinite(Number(a[i]))?Number(a[i]):null;
  const val=(v,n=1)=>v==null?"—":v.toFixed(n);
  const d=cell(dir),sd=cell(swellDir);
- rows.push("<tr style='border-top:1px solid #24485d'><td style='padding:10px 2px;text-align:left;line-height:1.35;white-space:nowrap'><strong>"+new Date(t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</strong><br><span style='color:#9bb2c1'>"+new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span></td><td>"+val(cell(swell))+"</td><td>"+val(cell(period))+"</td><td>"+(sd==null?"—":Math.round(sd)+"°")+"</td><td>"+val(cell(spd))+"</td><td>"+val(cell(gust))+"</td><td style='white-space:nowrap'>"+(d==null?"—":"<span style='display:inline-block;font-size:13px;transform:rotate("+d+"deg)'>↑</span> "+Math.round(d)+"°")+"</td></tr>");
+ rows.push("<tr style='border-top:1px solid #24485d'><td style='padding:10px 2px;text-align:left;line-height:1.35;white-space:nowrap'><strong>"+new Date(t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</strong><br><span style='color:#9bb2c1'>"+new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span></td><td>"+val(cell(swell))+"</td><td>"+val(cell(period))+"</td><td>"+(sd==null?"—":Math.round(sd)+"°")+"</td><td>"+val(cell(spd))+"</td><td>"+val(cell(gust))+"</td><td style='white-space:nowrap'>"+(d==null?"—":"<span style='display:inline-block;font-size:13px;transform:rotate("+(d+180)%360+"deg)'>↑</span> "+Math.round(d)+"°")+"</td></tr>");
  });
  document.getElementById("wgForecastRows").innerHTML=rows.join("")||'<tr><td colspan="7" style="padding:18px">No forecast rows available.</td></tr>';
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Available wave fields: "+Object.keys(f).filter(k=>/WAVE|SWELL|HTS|PERP|DIRP|PERIOD/i.test(k)).join(", ");
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from. Swell height and period are not supplied in this model response.;
 }
 async function loadWindguru(){
  const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
