@@ -257,10 +257,10 @@ function wgRender(modelKey){
  const arr=mix?(wgRaw.mix_models||[]):(wgRaw.forecasts||[]);
  const f=(wgRaw.forecasts||[]).find(x=>mix||x.model===modelKey);
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
- const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WINDDIR"]),temp=wgFirst(f,["TMP"]);
+ const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WDEG","WINDDIR","WDIRN"]),temp=wgFirst(f,["TMP"]);
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
- const swell=findWave(/^(HTSGW|SWELL|SWELLHT|WVHT|HTS|WAVEHT)$/i),period=findWave(/^(PERPW|SWPER|SWELLPER|PERIOD|TP|TPEAK)$/i),swellDir=findWave(/^(DIRPW|SWDIR|SWELLDIR|WAVEDIR)$/i);
+ const swell=findWave(/^(SWELL1|SWELL|HTSGW|SWELLHT|WVHT|HTS|WAVEHT)$/i),period=findWave(/^(SWPER1|SWPER|PERPW|SWELLPER|PERIOD|TP|TPEAK)$/i),swellDir=findWave(/^(SWDEG1|SWDIR1|SWDIRN1|DIRPW|SWDIR|SWELLDIR|WAVEDIR)$/i);
  document.getElementById("wgWind").textContent=valid(spd)==null?"—":Number(valid(spd)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgGust").textContent=valid(gust)==null?"—":Number(valid(gust)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgDir").textContent=valid(dir)==null?"—":Math.round(valid(dir))+"°";
