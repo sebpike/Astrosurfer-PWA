@@ -50,8 +50,6 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <div class="section"><h2>Wave history</h2><small>Previous 36 hours</small></div>
 <section class="chart-card"><div class="chart-title">Significant wave height · metres</div><div class="chart-box"><canvas id="heightChart"></canvas></div></section>
 <section class="chart-card"><div class="chart-title">Wave period · seconds</div><div class="chart-box"><canvas id="periodChart"></canvas></div></section>
-<section class="chart-card"><div class="chart-title">Maximum wave height · metres</div><div class="chart-box"><canvas id="maxHeightChart"></canvas></div></section>
-<section class="chart-card"><div class="chart-title">Maximum wave period · seconds</div><div class="chart-box"><canvas id="maxPeriodChart"></canvas></div></section>
 <div class="status" id="status" role="status">Connecting to Marine Institute…</div><section id="pwsSection" class="pws-panel">
 <div class="section" style="margin:0 0 14px"><h2>Local weather · ICOCORKK2</h2><small>Weather Underground</small></div>
 <div class="selector" style="margin:0 0 14px"><label for="pwsUnits">UNITS</label><select id="pwsUnits"><option value="metric" selected>Metric · km/h</option><option value="marine">Marine · knots</option><option value="imperial">Imperial · mph</option></select></div>
@@ -96,10 +94,10 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 </section>
 </main><nav><div class="nav"><button id="buoysNav"><span>〰</span>Buoys</button><button id="pwsNav"><span>☀</span>PWS</button><button id="forecastNav"><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
 <script>
-const select=document.getElementById('buoySelect');let hc,pc,mhc,mpc;
+const select=document.getElementById('buoySelect');let hc,pc;
 const fmt=(v,n)=>v===null||v===undefined||!Number.isFinite(Number(v))||Number(v)===-999?'—':Number(v).toFixed(n);
 function compass(deg){if(deg===null||deg===undefined||!Number.isFinite(Number(deg))||Number(deg)===-999)return '—';const dirs=['N','NE','E','SE','S','SW','W','NW'];return dirs[Math.round(Number(deg)/45)%8]+' '+Math.round(Number(deg))+'°';}
-function options(unit){return{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9bb2c1',maxTicksLimit:6,maxRotation:0},grid:{color:'#24485d'}},y:{beginAtZero:true,ticks:{color:'#9bb2c1'},grid:{color:'#24485d'},title:{display:true,text:unit,color:'#9bb2c1'}}}}}
+function options(unit){return{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:true,labels:{color:'#c5d5df',boxWidth:12}}},scales:{x:{ticks:{color:'#9bb2c1',maxTicksLimit:6,maxRotation:0},grid:{color:'#24485d'}},y:{beginAtZero:true,ticks:{color:'#9bb2c1'},grid:{color:'#24485d'},title:{display:true,text:unit,color:'#9bb2c1'}}}}}
 function clearDisplay(message){
  document.getElementById('dir').textContent='—';
  document.getElementById('hs').textContent='—';
@@ -111,7 +109,7 @@ function clearDisplay(message){
  document.getElementById('windGust').innerHTML='— <i class="unit">kn</i>';
  document.getElementById('summary').textContent=message;
  document.getElementById('updated').textContent='Data source: Marine Institute Ireland';
- if(hc){hc.destroy();hc=null;}if(pc){pc.destroy();pc=null;}if(mhc){mhc.destroy();mhc=null;}if(mpc){mpc.destroy();mpc=null;}
+ if(hc){hc.destroy();hc=null;}if(pc){pc.destroy();pc=null;}
  document.getElementById('status').textContent=message;
  document.getElementById('status').className='status error';
 }
@@ -131,9 +129,9 @@ function render(data,buoy){
  document.getElementById('updated').textContent='Updated '+stamp.toLocaleString()+' · Marine Institute Ireland';
  const labels=rows.map(x=>new Date(x[1]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
  const base={type:'line',options:options(''),data:{labels,datasets:[{data:[],borderColor:'#56d4e5',backgroundColor:'#56d4e51c',fill:true,tension:.28,pointRadius:0,borderWidth:2}]}};
- if(hc)hc.destroy();if(pc)pc.destroy();if(mhc)mhc.destroy();if(mpc)mpc.destroy();
- hc=new Chart(document.getElementById('heightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave height',data:rows.map(x=>x[2])}]}});
- pc=new Chart(document.getElementById('periodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Wave period',data:rows.map(x=>x[3]),borderColor:'#9b9cf5',backgroundColor:'#9b9cf51c'}]}});
+ if(hc)hc.destroy();if(pc)pc.destroy();
+ hc=new Chart(document.getElementById('heightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Significant height',data:rows.map(x=>x[2])},{label:'Maximum height',data:rows.map(x=>x[4]),borderColor:'#f4bd65',backgroundColor:'#f4bd6500',fill:false,tension:.28,pointRadius:0,borderWidth:2}]}});
+ pc=new Chart(document.getElementById('periodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Significant period',data:rows.map(x=>x[3]),borderColor:'#9b9cf5',backgroundColor:'#9b9cf51c'},{label:'Maximum period',data:rows.map(x=>x[5]),borderColor:'#72c6a5',backgroundColor:'#72c6a500',fill:false,tension:.28,pointRadius:0,borderWidth:2}]}});
  mhc=new Chart(document.getElementById('maxHeightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Maximum wave height',data:rows.map(x=>x[4]),borderColor:'#f4bd65',backgroundColor:'#f4bd651c'}]}});
  mpc=new Chart(document.getElementById('maxPeriodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Maximum wave period',data:rows.map(x=>x[5]),borderColor:'#72c6a5',backgroundColor:'#72c6a51c'}]}});
  document.getElementById('status').textContent='Live feed connected · refreshes every 10 minutes.';
