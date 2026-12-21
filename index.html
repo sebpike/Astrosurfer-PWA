@@ -73,17 +73,14 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <div class="chart-card"><div class="chart-title">Rain rate</div><div class="pws-chart"><canvas id="pwsRainChart"></canvas></div></div>
 <div class="status" id="pwsStatus">Loading local weather…</div></section>
 <section id="forecastSection" class="pws-panel">
-<div class="section" style="margin:0 0 8px"><h2>Garretstown forecast</h2><small>Windguru · spot 47757</small></div>
+<div class="section" style="margin:0 0 8px"><h2 id="wgSpotTitle">Garretstown forecast</h2><small>Windguru</small></div>
+<div class="selector" style="margin:12px 0"><label for="wgSpot">SPOT</label><select id="wgSpot"><option value="47757">Garretstown</option><option value="141">Brandon Bay</option><option value="47753">Inch Beach</option></select></div>
 <div class="selector" style="margin:12px 0"><label for="wgModel">MODEL</label><select id="wgModel"><option value="mix">Windguru Mix</option></select></div>
-<div class="pws-grid">
-<div class="pws-tile"><div class="name">Wind speed</div><div class="val" id="wgWind">—</div></div>
-<div class="pws-tile"><div class="name">Gust</div><div class="val" id="wgGust">—</div></div>
-<div class="pws-tile"><div class="name">Direction</div><div class="val" id="wgDir">—</div></div>
-<div class="pws-tile"><div class="name">Temperature</div><div class="val" id="wgTemp">—</div></div>
+<div class="pws-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
 <div class="pws-tile"><div class="name">Model run</div><div class="val" id="wgRun">—</div></div>
 <div class="pws-tile"><div class="name">Resolution</div><div class="val" id="wgResolution">—</div></div>
 </div>
-<div class="section"><h2>Hourly forecast</h2><small id="wgPeriod">Loading… · 3-hour intervals</small></div>
+<div class="section"><h2>Forecast</h2><small id="wgPeriod">Loading… · 3-hour intervals</small></div>
 <div class="chart-card" style="overflow:hidden;padding:0">
 <div style="overflow-x:auto;max-height:68vh;overflow-y:auto">
 <table id="wgForecastTable" style="width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:10px;text-align:center">
@@ -93,7 +90,7 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 </div></div>
 <div class="pws-sub" id="wgMixInfo" style="line-height:1.5;margin:10px 0"></div>
 <div class="status" id="wgStatus">Loading Windguru forecast…</div>
-<a href="https://www.windguru.cz/47757" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#b8d5e1;padding:12px">Open Windguru website ↗</a>
+<a href="https://www.windguru.cz/47757" id="wgExternalLink" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#b8d5e1;padding:12px">Open Windguru website ↗</a>
 </section>
 </main><nav><div class="nav"><button id="buoysNav"><span>〰</span>Buoys</button><button id="pwsNav"><span>☀</span>PWS</button><button id="forecastNav"><span>🌬</span>Forecast</button><button disabled><span>⋯</span>More</button></div></nav>
 <script>
@@ -213,7 +210,16 @@ async function loadPws(){
    const hist=await b.json(),all=hist.observations||[],cut=Date.now()-21600000,rainCut=Date.now()-86400000;
    const rainTotals=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch,t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;const m=q.metric||{};return {t,total:m.precipTotal??m.precipAccumulation??m.precipDaily};}).filter(q=>q.t&&Number.isFinite(q.t.getTime())&&q.t.getTime()>=rainCut&&q.total!=null).sort((x,y)=>x.t-y.t);
    pwsRain24=null;
-   if(rainTotals.length>1){let total=0;for(let j=1;j<rainTotals.length;j++){const delta=Number(rainTotals[j].total)-Number(rainTotals[j-1].total);total+=delta>=0?delta:Number(rainTotals[j].total);}pwsRain24=total;renderPwsUnits();}
+   if(rainTotals.length>1){
+    let total=0;
+    for(let j=1;j<rainTotals.length;j++){
+     const delta=Number(rainTotals[j].total)-Number(rainTotals[j-1].total);
+     total+=delta>=0?delta:Number(rainTotals[j].total);
+    }
+    const todayNow=Number(pwsCurrent?.metric?.precipTotal??pwsCurrent?.metric?.precipAccumulation??pwsCurrent?.metric?.precipDaily);
+    pwsRain24=Number.isFinite(todayNow)?Math.max(total,todayNow):total;
+    renderPwsUnits();
+   }
    const rainRows=all.map(q=>{const raw=q.obsTimeUtc||q.obsTimeLocal||q.epoch;const t=raw?(typeof raw==="number"?new Date(raw*1000):new Date(raw)):null;const m=q.metric||{};return {t,rate:m.precipRate??m.precipHourly??m.precipRateHourly};}).filter(q=>q.t&&Number.isFinite(q.t.getTime())&&q.t.getTime()>=rainCut&&q.rate!=null).sort((x,y)=>x.t-y.t);
    pwsRainChart.data.labels=rainRows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}));
    pwsRainChart.data.datasets[0].data=rainRows.map(q=>Number(q.rate));
@@ -243,7 +249,9 @@ async function loadPws(){
  }catch(e){s.textContent="Unable to load current PWS data: "+e.message;s.className="status error";}
 }
 
-const wgSelect=document.getElementById("wgModel");
+const wgSelect=document.getElementById("wgModel"),wgSpotSelect=document.getElementById("wgSpot");
+const wgSpots={"47757":"Garretstown","141":"Brandon Bay","47753":"Inch Beach"};
+let wgActiveSpot="47757";
 let wgMix=null,wgSpot=null,wgWaves=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
 const wgFirst=(f,keys)=>{for(const k of keys)if(Array.isArray(f[k]))return f[k];return null;};
 const wgLabel=t=>{const d=new Date(t);return Number.isNaN(d.getTime())?String(t):d.toLocaleString([], {weekday:"short",hour:"2-digit",day:"numeric",month:"short"});};
@@ -263,10 +271,7 @@ function wgRender(modelKey){
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
  const swell=findWave(/^(SWELL1|HTSGW)$/i),period=findWave(/^(SWPER1|PERPW)$/i),swellDir=findWave(/^(SWDIR1|SWDEG1|DIRPW|WADEG)$/i);
- document.getElementById("wgWind").textContent=valid(spd)==null?"—":Number(valid(spd)).toFixed(1)+" "+wgUnit("wind");
- document.getElementById("wgGust").textContent=valid(gust)==null?"—":Number(valid(gust)).toFixed(1)+" "+wgUnit("wind");
- document.getElementById("wgDir").textContent=valid(dir)==null?"—":Math.round(valid(dir))+"°";
- document.getElementById("wgTemp").textContent=valid(temp)==null?"—":Number(valid(temp)).toFixed(1)+" "+wgUnit("temp");
+
  document.getElementById("wgRun").textContent=f.run?new Date(f.run).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC":"—";
  document.getElementById("wgResolution").textContent=f.resolution_km?f.resolution_km+" km":"—";
  document.getElementById("wgPeriod").textContent=times.length?labels[0]+" – "+labels[labels.length-1]+" · 3-hour intervals":"No time data";
@@ -286,10 +291,19 @@ function wgRender(modelKey){
  const waveStats=waveKeys.map(k=>k+"="+wf[k].filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).length+"/"+wf[k].length).join(", ");
  document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected"):" Wave model data unavailable; wind forecast is unaffected.");
 }
-async function loadWindguru(){
- const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
+async function loadWindguru(spotId=wgSpotSelect.value){
+ wgActiveSpot=spotId;
+ const spotName=wgSpots[spotId]||("Spot "+spotId);
+ document.getElementById("wgSpotTitle").textContent=spotName+" forecast";
+ document.getElementById("wgExternalLink").href="https://www.windguru.cz/"+spotId;
+ const status=document.getElementById("wgStatus");status.textContent="Loading "+spotName+" forecast…";status.className="status";
+ wgMix=wgSpot=wgWaves=wgRaw=null;
+ wgSelect.innerHTML='<option value="mix">Windguru Mix</option>';
+ document.getElementById("wgForecastRows").innerHTML="";
+ document.getElementById("wgRun").textContent="—";document.getElementById("wgResolution").textContent="—";
  try{
-  const [mixRes,spotRes,waveRes]=await Promise.all([fetch("/.netlify/functions/windguru?type=mix",{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=waves",{cache:"no-store"}).catch(()=>null)]);
+  const suffix="&spot="+encodeURIComponent(spotId);
+  const [mixRes,spotRes,waveRes]=await Promise.all([fetch("/.netlify/functions/windguru?type=mix"+suffix,{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=spot"+suffix,{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=waves"+suffix,{cache:"no-store"}).catch(()=>null)]);
   const mix=await mixRes.json(),spot=await spotRes.json(),waves=waveRes?.ok?await waveRes.json():null;
   if(!mixRes.ok)throw Error(mix.error||"Windguru Mix request returned "+mixRes.status);
   if(!spotRes.ok)throw Error(spot.error||"Individual model request returned "+spotRes.status);
@@ -303,10 +317,11 @@ wgSelect.addEventListener("change",async()=>{
  const v=wgSelect.value;
  if(v==="mix"){wgRender("mix");return;}
  try{
-  if(!wgSpot){const r=await fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"});wgSpot=await r.json();if(!r.ok)throw Error(wgSpot.error||"Request failed");}
+  if(!wgSpot){const r=await fetch("/.netlify/functions/windguru?type=spot&spot="+encodeURIComponent(wgActiveSpot),{cache:"no-store"});wgSpot=await r.json();if(!r.ok)throw Error(wgSpot.error||"Request failed");}
   wgRender(v);
  }catch(e){document.getElementById("wgStatus").textContent="Unable to load selected model: "+e.message;}
 });
+wgSpotSelect.addEventListener("change",()=>loadWindguru(wgSpotSelect.value));
 loadWindguru();
 
 document.getElementById("buoysNav").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));document.getElementById("pwsNav").addEventListener("click",()=>document.getElementById("pwsSection").scrollIntoView({behavior:"smooth"}));document.getElementById("forecastNav").addEventListener("click",()=>document.getElementById("forecastSection").scrollIntoView({behavior:"smooth"}));loadPws();setInterval(loadPws,60000);
