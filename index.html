@@ -262,7 +262,7 @@ function wgRender(modelKey){
  const waveAt=(keys,t)=>{if(!wf)return null;const k=keys.find(x=>Array.isArray(wf[x]));if(!k)return null;const target=new Date(t).getTime();let ix=wTimes.findIndex(x=>new Date(x).getTime()===target);if(ix<0)return null;const v=wf[k][ix];return v==null||!Number.isFinite(Number(v))?null:Number(v);};
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
- const swell=findWave(/^(SWELL1|HTSGW)$/i),period=findWave(/^(SWPER1|PERPW)$/i),swellDir=findWave(/^(SWDEG1|WADEG)$/i);
+ const swell=findWave(/^(SWELL1|HTSGW)$/i),period=findWave(/^(SWPER1|PERPW)$/i),swellDir=findWave(/^(SWDIR1|SWDEG1|DIRPW|WADEG)$/i);
  document.getElementById("wgWind").textContent=valid(spd)==null?"—":Number(valid(spd)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgGust").textContent=valid(gust)==null?"—":Number(valid(gust)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgDir").textContent=valid(dir)==null?"—":Math.round(valid(dir))+"°";
