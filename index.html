@@ -280,7 +280,9 @@ function wgRender(modelKey){
  });
  document.getElementById("wgForecastRows").innerHTML=rows.join("")||'<tr><td colspan="7" style="padding:18px">No forecast rows available.</td></tr>';
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave data: "+(wf.model_name||wf.model||"GWAM"):" Wave model data unavailable; wind forecast is unaffected.");
+ const waveKeys=wf?Object.keys(wf).filter(k=>Array.isArray(wf[k])&&/WAVE|SWELL|HTS|PERP|DIR|PERIOD|WIND/i.test(k)):[],waveTimesMatched=wf?times.filter(t=>wTimes.some(w=>new Date(w).getTime()===new Date(t).getTime())).length:0;
+ const waveStats=waveKeys.map(k=>k+"="+wf[k].filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).length+"/"+wf[k].length).join(", ");
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected"):" Wave model data unavailable; wind forecast is unaffected.");
 }
 async function loadWindguru(){
  const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
