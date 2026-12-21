@@ -295,7 +295,8 @@ function wgRender(modelKey){
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
  const waveKeys=wf?Object.keys(wf).filter(k=>Array.isArray(wf[k])&&/WAVE|SWELL|HTS|PERP|DIR|PERIOD|WIND/i.test(k)):[],waveTimesMatched=wf?times.filter(t=>wTimes.some(w=>new Date(w).getTime()===new Date(t).getTime())).length:0;
  const waveStats=waveKeys.map(k=>k+"="+wf[k].filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).length+"/"+wf[k].length).join(", ");
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected")+(waveKeys.length?"":" · no wave arrays returned"):" Wave model data unavailable"+(wgWaveError?" · "+wgWaveError:"; wind forecast is unaffected."));
+ const waveModelSummary=waveForecasts.map(x=>{const ts=x.time||[],end=ts.filter(Boolean).slice(-1)[0];return (x.model_name||x.model||"unknown")+" ("+ts.length+" points"+(end?", to "+wgLabel(end):"")+")";}).join("; ");
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected")+(waveKeys.length?"":" · no wave arrays returned")+" · available wave models: "+(waveModelSummary||"none"):" Wave model data unavailable"+(wgWaveError?" · "+wgWaveError:"; wind forecast is unaffected."));
 }
 async function loadWindguru(spotId=wgSpotSelect.value){
  wgActiveSpot=spotId;
