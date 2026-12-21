@@ -152,7 +152,7 @@ async function load(){
 }
 select.addEventListener('change',load);load();setInterval(load,600000);
 
-const KNOTS=1.943844,pwsFmt=(v,d=0)=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toFixed(d);
+const pwsFmt=(v,d=0)=>v==null||!Number.isFinite(Number(v))?"—":Number(v).toFixed(d);
 const pwsDir=d=>{if(d==null||!Number.isFinite(Number(d)))return "—";const a=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];return a[Math.round(Number(d)/22.5)%16];};
 const pwsOpts={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9bb2c1",maxTicksLimit:6,maxRotation:0},grid:{color:"#24485d"}},y:{beginAtZero:true,ticks:{color:"#9bb2c1"},grid:{color:"#24485d"}}}};
 const pwsCombinedChart=new Chart(document.getElementById("pwsCombinedChart"),{type:"line",data:{labels:[],datasets:[{label:"Wind speed",data:[],borderColor:"#56d4e5",borderWidth:2,tension:.25,pointRadius:1},{label:"Gust",data:[],borderColor:"#f4bd65",borderWidth:2,tension:.25,pointRadius:1}]},options:{...pwsOpts,plugins:{legend:{display:true,labels:{color:"#c5d5df"}}}}});
@@ -161,7 +161,7 @@ const pwsRainChart=new Chart(document.getElementById("pwsRainChart"),{type:"bar"
 function drawRose(rows){const x=document.getElementById("windRose"),g=x.getContext("2d"),cx=140,cy=140,r=95,b=Array(8).fill(0),labels=["N","NE","E","SE","S","SW","W","NW"];g.clearRect(0,0,280,280);g.strokeStyle="#426176";g.fillStyle="#9bb2c1";g.font="12px system-ui";g.textAlign="center";g.textBaseline="middle";for(let n=1;n<=4;n++){g.beginPath();g.arc(cx,cy,r*n/4,0,Math.PI*2);g.stroke();}labels.forEach((v,i)=>{const a=(i*45-90)*Math.PI/180;g.fillText(v,cx+Math.cos(a)*119,cy+Math.sin(a)*119);});rows.forEach(o=>{const d=Number(o.dir);if(o.dir!=null&&Number.isFinite(d))b[Math.round((((d%360)+360)%360)/45)%8]++;});const max=Math.max(1,...b);if(!b.some(Boolean)){g.fillText("No direction data",cx,cy);return;}b.forEach((v,i)=>{if(!v)return;const a=(i*45-90)*Math.PI/180;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r*v/max,a-Math.PI/8,a+Math.PI/8);g.closePath();g.fillStyle="rgba(86,212,229,.48)";g.fill();g.strokeStyle="#56d4e5";g.stroke();});}
 let pwsCurrent=null,pwsHistoryRows=[],pwsRain24=null;
 function pwsUnits(){return document.getElementById("pwsUnits")?.value||"metric";}
-function pwsWindFactor(){return pwsUnits()==="marine"?KNOTS:pwsUnits()==="imperial"?2.236936:3.6;}
+function pwsWindFactor(){return pwsUnits()==="marine"?0.539957:pwsUnits()==="imperial"?0.621371:1;}
 function pwsWindLabel(){return pwsUnits()==="marine"?"kn":pwsUnits()==="imperial"?"mph":"km/h";}
 function pwsRainFactor(){return pwsUnits()==="imperial"?0.0393701:1;}
 function pwsRainLabel(){return pwsUnits()==="imperial"?"in":"mm";}
@@ -204,7 +204,7 @@ async function loadPws(){
   document.getElementById("pwsDegrees").textContent=pwsFmt(dir)+"°";
   document.getElementById("pwsHumidity").textContent=pwsFmt(o.humidity)+"%";
   renderPwsUnits();
-  const bf=[1,5,11,19,28,38,49,61,74,88,102,117].findIndex(x=>(speed||0)*3.6<=x);
+  const bf=[1,5,11,19,28,38,49,61,74,88,102,117].findIndex(x=>(speed||0)<=x);
   document.getElementById("pwsBeaufort").textContent=bf<0?12:bf;
   let historyNote="";
   try{
