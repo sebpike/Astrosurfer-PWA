@@ -52,22 +52,23 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <section class="chart-card"><div class="chart-title">Wave period · seconds</div><div class="chart-box"><canvas id="periodChart"></canvas></div></section>
 <div class="status" id="status" role="status">Connecting to Marine Institute…</div><section id="pwsSection" class="pws-panel">
 <div class="section" style="margin:0 0 14px"><h2>Local weather · ICOCORKK2</h2><small>Weather Underground</small></div>
-<div class="pws-hero"><div><div class="name">Wind speed</div><div class="pws-big" id="pwsSpeed">—</div><div class="pws-sub">knots</div><div class="name" style="margin-top:12px">Gust <strong id="pwsGust">—</strong> kn</div></div><div style="text-align:center"><div class="name">Wind direction</div><div class="pws-big" id="pwsDir">—</div><div class="pws-sub" id="pwsDegrees">—°</div></div></div>
+<div class="selector" style="margin:0 0 14px"><label for="pwsUnits">UNITS</label><select id="pwsUnits"><option value="metric" selected>Metric · km/h</option><option value="marine">Marine · knots</option><option value="imperial">Imperial · mph</option></select></div>
+<div class="pws-hero"><div><div class="name">Wind speed</div><div class="pws-big" id="pwsSpeed">—</div><div class="pws-sub" id="pwsWindUnit">km/h</div><div class="name" style="margin-top:12px">Gust <strong id="pwsGust">—</strong> <span id="pwsGustUnit">km/h</span></div></div><div style="text-align:center"><div class="name">Wind direction</div><div class="pws-big" id="pwsDir">—</div><div class="pws-sub" id="pwsDegrees">—°</div></div></div>
 <div class="pws-grid" style="margin-top:16px">
 <div class="pws-tile"><div class="name">Temperature</div><div class="val" id="pwsTemp">—</div></div>
 <div class="pws-tile"><div class="name">Pressure</div><div class="val" id="pwsPressure">—</div></div>
 <div class="pws-tile"><div class="name">Humidity</div><div class="val" id="pwsHumidity">—</div></div>
-<div class="pws-tile"><div class="name">6h average</div><div class="val" id="pwsAverage">—</div><div class="pws-sub">knots</div></div>
-<div class="pws-tile"><div class="name">6h max gust</div><div class="val" id="pwsMaxGust">—</div><div class="pws-sub">knots</div></div>
+<div class="pws-tile"><div class="name">6h average</div><div class="val" id="pwsAverage">—</div><div class="pws-sub" id="pwsAverageUnit">km/h</div></div>
+<div class="pws-tile"><div class="name">6h max gust</div><div class="val" id="pwsMaxGust">—</div><div class="pws-sub" id="pwsMaxGustUnit">km/h</div></div>
 <div class="pws-tile"><div class="name">Beaufort</div><div class="val" id="pwsBeaufort">—</div></div>
-<div class="pws-tile"><div class="name">Rain rate</div><div class="val" id="pwsRainRate">—</div><div class="pws-sub">mm/h</div></div>
-<div class="pws-tile"><div class="name">Rain today</div><div class="val" id="pwsRainToday">—</div><div class="pws-sub">mm</div></div>
+<div class="pws-tile"><div class="name">Rain rate</div><div class="val" id="pwsRainRate">—</div><div class="pws-sub" id="pwsRainRateUnit">mm/h</div></div>
+<div class="pws-tile"><div class="name">Rain today</div><div class="val" id="pwsRainToday">—</div><div class="pws-sub" id="pwsRainTodayUnit">mm</div></div>
 </div>
 <div class="section"><h2>Wind direction · last 6 hours</h2></div><canvas id="windRose" class="windrose" width="280" height="280"></canvas>
 <div class="section"><h2>Wind history</h2><small>Last 6 hours</small></div>
-<div class="chart-card"><div class="chart-title"><span style="color:#56d4e5">● Wind speed</span> &nbsp; <span style="color:#f4bd65">● Gust</span> · knots</div><div class="pws-chart"><canvas id="pwsCombinedChart"></canvas></div></div>
+<div class="chart-card"><div class="chart-title"><span style="color:#56d4e5">● Wind speed</span> &nbsp; <span style="color:#f4bd65">● Gust</span> · <span id="pwsChartWindUnit">km/h</span></div><div class="pws-chart"><canvas id="pwsCombinedChart"></canvas></div></div>
 <div class="chart-card"><div class="chart-title">Wind direction · degrees true (0° = N)</div><div class="pws-chart"><canvas id="pwsDirectionChart"></canvas></div></div>
-<div class="section"><h2>Rainfall history</h2><small>Last 24 hours · mm/h</small></div>
+<div class="section"><h2>Rainfall history</h2><small>Last 24 hours · <span id="pwsRainChartUnit">mm/h</span></small></div>
 <div class="chart-card"><div class="chart-title">Rain rate</div><div class="pws-chart"><canvas id="pwsRainChart"></canvas></div></div>
 <div class="status" id="pwsStatus">Loading local weather…</div></section>
 <section id="forecastSection" class="pws-panel">
@@ -153,6 +154,36 @@ const pwsCombinedChart=new Chart(document.getElementById("pwsCombinedChart"),{ty
 const pwsDirectionChart=new Chart(document.getElementById("pwsDirectionChart"),{type:"line",data:{labels:[],datasets:[{label:"Direction",data:[],borderColor:"#a78bfa",borderWidth:2,tension:0,stepped:true,pointRadius:1,spanGaps:false}]},options:{...pwsOpts,scales:{...pwsOpts.scales,y:{min:0,max:360,ticks:{stepSize:90,color:"#9bb2c1",callback:v=>({0:"N",90:"E",180:"S",270:"W",360:"N"}[v]||v+"°")},grid:{color:"#24485d"}}}}});
 const pwsRainChart=new Chart(document.getElementById("pwsRainChart"),{type:"bar",data:{labels:[],datasets:[{label:"Rain rate",data:[],backgroundColor:"#56d4e5aa",borderColor:"#56d4e5",borderWidth:1}]},options:{...pwsOpts,scales:{...pwsOpts.scales,y:{beginAtZero:true,ticks:{color:"#9bb2c1"},grid:{color:"#24485d"},title:{display:true,text:"mm/h",color:"#9bb2c1"}}}}});
 function drawRose(rows){const x=document.getElementById("windRose"),g=x.getContext("2d"),cx=140,cy=140,r=95,b=Array(8).fill(0),labels=["N","NE","E","SE","S","SW","W","NW"];g.clearRect(0,0,280,280);g.strokeStyle="#426176";g.fillStyle="#9bb2c1";g.font="12px system-ui";g.textAlign="center";g.textBaseline="middle";for(let n=1;n<=4;n++){g.beginPath();g.arc(cx,cy,r*n/4,0,Math.PI*2);g.stroke();}labels.forEach((v,i)=>{const a=(i*45-90)*Math.PI/180;g.fillText(v,cx+Math.cos(a)*119,cy+Math.sin(a)*119);});rows.forEach(o=>{const d=Number(o.dir);if(o.dir!=null&&Number.isFinite(d))b[Math.round((((d%360)+360)%360)/45)%8]++;});const max=Math.max(1,...b);if(!b.some(Boolean)){g.fillText("No direction data",cx,cy);return;}b.forEach((v,i)=>{if(!v)return;const a=(i*45-90)*Math.PI/180;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r*v/max,a-Math.PI/8,a+Math.PI/8);g.closePath();g.fillStyle="rgba(86,212,229,.48)";g.fill();g.strokeStyle="#56d4e5";g.stroke();});}
+let pwsCurrent=null,pwsHistoryRows=[];
+function pwsUnits(){return document.getElementById("pwsUnits")?.value||"metric";}
+function pwsWindFactor(){return pwsUnits()==="marine"?KNOTS:pwsUnits()==="imperial"?2.236936:3.6;}
+function pwsWindLabel(){return pwsUnits()==="marine"?"kn":pwsUnits()==="imperial"?"mph":"km/h";}
+function pwsRainFactor(){return pwsUnits()==="imperial"?0.0393701:1;}
+function pwsRainLabel(){return pwsUnits()==="imperial"?"in":"mm";}
+function renderPwsUnits(){
+ if(!pwsCurrent)return;
+ const o=pwsCurrent,fac=pwsWindFactor(),wl=pwsWindLabel(),rf=pwsRainFactor(),rl=pwsRainLabel();
+ const speed=o.metric?.windSpeed,gust=o.metric?.windGust,dir=o.winddir;
+ document.getElementById("pwsSpeed").textContent=pwsFmt(speed*fac,1);
+ document.getElementById("pwsGust").textContent=pwsFmt(gust*fac,1);
+ ["pwsWindUnit","pwsGustUnit","pwsAverageUnit","pwsMaxGustUnit","pwsChartWindUnit"].forEach(id=>document.getElementById(id).textContent=wl);
+ document.getElementById("pwsTemp").textContent=pwsFmt(o.metric?.temp,1)+" °C";
+ const pressure=o.metric?.pressure;
+ document.getElementById("pwsPressure").textContent=pwsFmt(pwsUnits()==="imperial"?pressure*0.029529983:pressure,pwsUnits()==="imperial"?2:1)+(pwsUnits()==="imperial"?" inHg":" hPa");
+ document.getElementById("pwsRainRate").textContent=pwsFmt((o.metric?.precipRate??o.metric?.precipHourly??o.metric?.precipRateHourly)*rf,2);
+ document.getElementById("pwsRainToday").textContent=pwsFmt((o.metric?.precipTotal??o.metric?.precipAccumulation??o.metric?.precipDaily)*rf,2);
+ document.getElementById("pwsRainRateUnit").textContent=rl+"/h";document.getElementById("pwsRainTodayUnit").textContent=rl;
+ document.getElementById("pwsRainChartUnit").textContent=rl+"/h";
+ if(pwsHistoryRows.length){
+  const rows=pwsHistoryRows;
+  pwsCombinedChart.data.datasets[0].data=rows.map(q=>Number(q.speed)*fac);
+  pwsCombinedChart.data.datasets[1].data=rows.map(q=>Number(q.gust??q.speed)*fac);
+  pwsCombinedChart.update();
+  document.getElementById("pwsAverage").textContent=pwsFmt(rows.reduce((x,q)=>x+Number(q.speed)*fac,0)/rows.length,1);
+  document.getElementById("pwsMaxGust").textContent=pwsFmt(Math.max(...rows.map(q=>Number(q.gust??q.speed)*fac)),1);
+ }
+}
+document.getElementById("pwsUnits").addEventListener("change",renderPwsUnits);
 async function loadPws(){
  const s=document.getElementById("pwsStatus");
  try{
@@ -160,18 +191,12 @@ async function loadPws(){
   if(!a.ok)throw Error("Current feed HTTP "+a.status);
   const cur=await a.json(),o=cur.observations?.[0];
   if(!o)throw Error("No current station observation");
-  const speed=o.metric?.windSpeed,gust=o.metric?.windGust,dir=o.winddir;
-  const rainRate=o.metric?.precipRate??o.metric?.precipHourly??o.metric?.precipRateHourly;
-  const rainToday=o.metric?.precipTotal??o.metric?.precipAccumulation??o.metric?.precipDaily;
-  document.getElementById("pwsRainRate").textContent=rainRate==null?"—":pwsFmt(rainRate,1);
-  document.getElementById("pwsRainToday").textContent=rainToday==null?"—":pwsFmt(rainToday,1);
-  document.getElementById("pwsSpeed").textContent=pwsFmt(speed*KNOTS,1);
-  document.getElementById("pwsGust").textContent=pwsFmt(gust*KNOTS,1);
+  pwsCurrent=o;
+  const speed=o.metric?.windSpeed,dir=o.winddir;
   document.getElementById("pwsDir").textContent=pwsDir(dir);
   document.getElementById("pwsDegrees").textContent=pwsFmt(dir)+"°";
-  document.getElementById("pwsTemp").textContent=pwsFmt(o.metric?.temp,1)+" °C";
-  document.getElementById("pwsPressure").textContent=pwsFmt(o.metric?.pressure,1)+" hPa";
   document.getElementById("pwsHumidity").textContent=pwsFmt(o.humidity)+"%";
+  renderPwsUnits();
   const bf=[1,5,11,19,28,38,49,61,74,88,102,117].findIndex(x=>(speed||0)<=x);
   document.getElementById("pwsBeaufort").textContent=bf<0?12:bf;
   let historyNote="";
@@ -193,13 +218,13 @@ async function loadPws(){
     historyNote="History returned "+all.length+" observations; "+recent.length+" within 6h, "+withSpeed.length+" with usable wind speed. Direction sample: "+(newest?JSON.stringify(newest.dirs):"none")+". Root fields: "+(newest?newest.rootKeys.join(", "):"none")+".";
 
    }else{
-    const labels=rows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),w=rows.map(q=>Number(q.speed)*KNOTS),gs=rows.map(q=>Number(q.gust??q.speed)*KNOTS);
+    pwsHistoryRows=rows;
+    const labels=rows.map(q=>q.t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})),w=rows.map(q=>Number(q.speed)*pwsWindFactor()),gs=rows.map(q=>Number(q.gust??q.speed)*pwsWindFactor());
     const directionRows=rows.map(q=>({dir:q.dir,speed:Number(q.speed)}));
     const validDirections=directionRows.filter(q=>q.dir!=null&&Number.isFinite(Number(q.dir))&&q.speed>0.1);
     pwsCombinedChart.data.labels=labels;pwsCombinedChart.data.datasets[0].data=w;pwsCombinedChart.data.datasets[1].data=gs;pwsCombinedChart.update();
     pwsDirectionChart.data.labels=labels;pwsDirectionChart.data.datasets[0].data=directionRows.map(q=>q.speed>0.1&&q.dir!=null&&Number.isFinite(Number(q.dir))?Number(q.dir):null);pwsDirectionChart.update();
-    document.getElementById("pwsAverage").textContent=pwsFmt(w.reduce((x,y)=>x+y,0)/w.length,1);
-    document.getElementById("pwsMaxGust").textContent=pwsFmt(Math.max(...gs),1);
+    renderPwsUnits();
     drawRose(rows.filter(q=>Number(q.speed)>0.1&&q.dir!=null&&Number.isFinite(Number(q.dir))));
    }
   }catch(err){historyNote="Current readings are live; history unavailable: "+err.message;}
