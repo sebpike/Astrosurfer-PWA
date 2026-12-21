@@ -259,7 +259,7 @@ function wgRender(modelKey){
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
  const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WDEG","WINDDIR","WDIRN"]),temp=wgFirst(f,["TMP"]);
  const wf=wgWaves?.forecasts?.[0]||null,wTimes=wf?.time||[];
- const waveAt=(keys,t)=>{if(!wf)return null;const k=keys.find(x=>Array.isArray(wf[x]));if(!k)return null;const target=new Date(t).getTime();let ix=wTimes.findIndex(x=>new Date(x).getTime()===target);if(ix<0)return null;const v=wf[k][ix];return v==null||!Number.isFinite(Number(v))?null:Number(v);};
+ const waveAt=(keys,t)=>{if(!wf)return null;const target=new Date(t).getTime();let ix=-1,best=Infinity;wTimes.forEach((x,j)=>{const delta=Math.abs(new Date(x).getTime()-target);if(Number.isFinite(delta)&&delta<best){best=delta;ix=j;}});if(ix<0||best>90*60*1000)return null;for(const k of keys){if(!Array.isArray(wf[k]))continue;const v=wf[k][ix];if(v!=null&&Number.isFinite(Number(v)))return Number(v);}return null;};
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
  const swell=findWave(/^(SWELL1|HTSGW)$/i),period=findWave(/^(SWPER1|PERPW)$/i),swellDir=findWave(/^(SWDIR1|SWDEG1|DIRPW|WADEG)$/i);
