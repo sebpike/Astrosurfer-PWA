@@ -9,7 +9,7 @@ exports.handler = async function (event) {
   try {
     if (type === "waves") {
       const waveUrl = new URL(`https://api.windguru.cz/v1/forecast/spot/${spotId}`);
-      waveUrl.searchParams.set("models", "gfs");
+      waveUrl.searchParams.set("models", "gfswh");
       const waveResponse = await fetch(waveUrl.toString(), {
         headers: { "Authorization": "Bearer " + key, "Accept": "application/json" }
       });
