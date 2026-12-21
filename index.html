@@ -252,7 +252,7 @@ async function loadPws(){
 const wgSelect=document.getElementById("wgModel"),wgSpotSelect=document.getElementById("wgSpot");
 const wgSpots={"47757":"Garretstown","141":"Brandon Bay","47753":"Inch Beach"};
 let wgActiveSpot="47757";
-let wgMix=null,wgSpot=null,wgWaves=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
+let wgMix=null,wgSpot=null,wgWaves=null,wgWaveError=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
 const wgFirst=(f,keys)=>{for(const k of keys)if(Array.isArray(f[k]))return f[k];return null;};
 const wgLabel=t=>{const d=new Date(t);return Number.isNaN(d.getTime())?String(t):d.toLocaleString([], {weekday:"short",hour:"2-digit",day:"numeric",month:"short"});};
 const wgUnit=(k)=>wgRaw?.units?.[k]||"";
@@ -266,7 +266,8 @@ function wgRender(modelKey){
  const f=(wgRaw.forecasts||[]).find(x=>mix||x.model===modelKey);
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
  const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WDEG","WINDDIR","WDIRN"]),temp=wgFirst(f,["TMP"]);
- const wf=wgWaves?.forecasts?.[0]||null,wTimes=wf?.time||[];
+ const waveForecasts=wgWaves?.forecasts||[];
+ const wf=waveForecasts.find(x=>Array.isArray(x.HTSGW)||Array.isArray(x.SWELL1)||Array.isArray(x.PERPW)||Array.isArray(x.SWDIR1))||waveForecasts[0]||null,wTimes=wf?.time||[];
  const waveAt=(keys,t)=>{if(!wf)return null;const target=new Date(t).getTime();let ix=-1,best=Infinity;wTimes.forEach((x,j)=>{const delta=Math.abs(new Date(x).getTime()-target);if(Number.isFinite(delta)&&delta<best){best=delta;ix=j;}});if(ix<0||best>90*60*1000)return null;for(const k of keys){if(!Array.isArray(wf[k]))continue;const v=wf[k][ix];if(v!=null&&Number.isFinite(Number(v)))return Number(v);}return null;};
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
@@ -289,7 +290,7 @@ function wgRender(modelKey){
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
  const waveKeys=wf?Object.keys(wf).filter(k=>Array.isArray(wf[k])&&/WAVE|SWELL|HTS|PERP|DIR|PERIOD|WIND/i.test(k)):[],waveTimesMatched=wf?times.filter(t=>wTimes.some(w=>new Date(w).getTime()===new Date(t).getTime())).length:0;
  const waveStats=waveKeys.map(k=>k+"="+wf[k].filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).length+"/"+wf[k].length).join(", ");
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected"):" Wave model data unavailable; wind forecast is unaffected.");
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave model "+(wf.model_name||wf.model||"GFS-Wave")+" · matched times "+waveTimesMatched+"/"+times.length+" · fields "+(waveStats||"none detected")+(waveKeys.length?"":" · no wave arrays returned"):" Wave model data unavailable"+(wgWaveError?" · "+wgWaveError:"; wind forecast is unaffected."));
 }
 async function loadWindguru(spotId=wgSpotSelect.value){
  wgActiveSpot=spotId;
@@ -297,14 +298,16 @@ async function loadWindguru(spotId=wgSpotSelect.value){
  document.getElementById("wgSpotTitle").textContent=spotName+" forecast";
  document.getElementById("wgExternalLink").href="https://www.windguru.cz/"+spotId;
  const status=document.getElementById("wgStatus");status.textContent="Loading "+spotName+" forecast…";status.className="status";
- wgMix=wgSpot=wgWaves=wgRaw=null;
+ wgMix=wgSpot=wgWaves=wgRaw=null;wgWaveError=null;
  wgSelect.innerHTML='<option value="mix">Windguru Mix</option>';
  document.getElementById("wgForecastRows").innerHTML="";
  document.getElementById("wgRun").textContent="—";document.getElementById("wgResolution").textContent="—";
  try{
   const suffix="&spot="+encodeURIComponent(spotId);
   const [mixRes,spotRes,waveRes]=await Promise.all([fetch("/.netlify/functions/windguru?type=mix"+suffix,{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=spot"+suffix,{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=waves"+suffix,{cache:"no-store"}).catch(()=>null)]);
-  const mix=await mixRes.json(),spot=await spotRes.json(),waves=waveRes?.ok?await waveRes.json():null;
+  const mix=await mixRes.json(),spot=await spotRes.json();
+  let waves=null;
+  if(waveRes?.ok){waves=await waveRes.json();if(!Array.isArray(waves.forecasts)||!waves.forecasts.length)wgWaveError="Wave API returned no forecast data.";}else if(waveRes){const detail=await waveRes.text().catch(()=>"");wgWaveError="Wave API HTTP "+waveRes.status+(detail?" · "+detail.slice(0,180):"");}else{wgWaveError="Wave API request failed to connect.";}
   if(!mixRes.ok)throw Error(mix.error||"Windguru Mix request returned "+mixRes.status);
   if(!spotRes.ok)throw Error(spot.error||"Individual model request returned "+spotRes.status);
   wgMix=mix;wgSpot=spot;wgWaves=waves;wgRaw=wgMix;
