@@ -244,7 +244,7 @@ async function loadPws(){
 }
 
 const wgSelect=document.getElementById("wgModel");
-let wgMix=null,wgSpot=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
+let wgMix=null,wgSpot=null,wgWaves=null,wgRaw=null,wgWindChart=null,wgDirChart=null,wgWaveChart=null;
 const wgFirst=(f,keys)=>{for(const k of keys)if(Array.isArray(f[k]))return f[k];return null;};
 const wgLabel=t=>{const d=new Date(t);return Number.isNaN(d.getTime())?String(t):d.toLocaleString([], {weekday:"short",hour:"2-digit",day:"numeric",month:"short"});};
 const wgUnit=(k)=>wgRaw?.units?.[k]||"";
@@ -258,9 +258,11 @@ function wgRender(modelKey){
  const f=(wgRaw.forecasts||[]).find(x=>mix||x.model===modelKey);
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
  const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WDEG","WINDDIR","WDIRN"]),temp=wgFirst(f,["TMP"]);
+ const wf=wgWaves?.forecasts?.[0]||null,wTimes=wf?.time||[];
+ const waveAt=(keys,t)=>{if(!wf)return null;const k=keys.find(x=>Array.isArray(wf[x]));if(!k)return null;const target=new Date(t).getTime();let ix=wTimes.findIndex(x=>new Date(x).getTime()===target);if(ix<0)return null;const v=wf[k][ix];return v==null||!Number.isFinite(Number(v))?null:Number(v);};
  const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
  const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
- const swell=findWave(/^(SWELL1|SWELL|HTSGW|SWELLHT|WVHT|HTS|WAVEHT)$/i),period=findWave(/^(SWPER1|SWPER|PERPW|SWELLPER|PERIOD|TP|TPEAK)$/i),swellDir=findWave(/^(SWDEG1|SWDIR1|SWDIRN1|DIRPW|SWDIR|SWELLDIR|WAVEDIR)$/i);
+ const swell=findWave(/^(SWELL1|HTSGW)$/i),period=findWave(/^(SWPER1|PERPW)$/i),swellDir=findWave(/^(SWDEG1|WADEG)$/i);
  document.getElementById("wgWind").textContent=valid(spd)==null?"—":Number(valid(spd)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgGust").textContent=valid(gust)==null?"—":Number(valid(gust)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgDir").textContent=valid(dir)==null?"—":Math.round(valid(dir))+"°";
@@ -273,21 +275,21 @@ function wgRender(modelKey){
  times.forEach((t,i)=>{const ms=new Date(t).getTime();if(!Number.isFinite(ms))return;if(last!==-Infinity&&ms-last<2.8*3600000)return;last=ms;
  const cell=a=>Array.isArray(a)&&a[i]!=null&&Number.isFinite(Number(a[i]))?Number(a[i]):null;
  const val=(v,n=1)=>v==null?"—":v.toFixed(n);
- const d=cell(dir),sd=cell(swellDir);
- rows.push("<tr style='border-top:1px solid #24485d'><td style='padding:10px 2px;text-align:left;line-height:1.35;white-space:nowrap'><strong>"+new Date(t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</strong><br><span style='color:#9bb2c1'>"+new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span></td><td>"+val(cell(swell))+"</td><td>"+val(cell(period))+"</td><td>"+(sd==null?"—":Math.round(sd)+"°")+"</td><td>"+val(cell(spd))+"</td><td>"+val(cell(gust))+"</td><td style='white-space:nowrap'>"+(d==null?"—":"<span style='display:inline-block;font-size:13px;transform:rotate("+(d+180)%360+"deg)'>↑</span> "+Math.round(d)+"°")+"</td></tr>");
+ const d=cell(dir),sd=cell(swellDir)??waveAt(["SWDEG1","WADEG"],t),sh=cell(swell)??waveAt(["SWELL1","HTSGW"],t),sp=cell(period)??waveAt(["SWPER1","PERPW"],t);
+ rows.push("<tr style='border-top:1px solid #24485d'><td style='padding:10px 2px;text-align:left;line-height:1.35;white-space:nowrap'><strong>"+new Date(t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</strong><br><span style='color:#9bb2c1'>"+new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span></td><td>"+val(sh)+"</td><td>"+val(sp)+"</td><td>"+(sd==null?"—":Math.round(sd)+"°")+"</td><td>"+val(cell(spd))+"</td><td>"+val(cell(gust))+"</td><td style='white-space:nowrap'>"+(d==null?"—":"<span style='display:inline-block;font-size:13px;transform:rotate("+(d+180)%360+"deg)'>↑</span> "+Math.round(d)+"°")+"</td></tr>");
  });
  document.getElementById("wgForecastRows").innerHTML=rows.join("")||'<tr><td colspan="7" style="padding:18px">No forecast rows available.</td></tr>';
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from. Swell height and period are not supplied in this model response.";
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from."+(wf?" Wave data: "+(wf.model_name||wf.model||"GWAM"):" Wave model data unavailable; wind forecast is unaffected.");
 }
 async function loadWindguru(){
  const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
  try{
-  const [mixRes,spotRes]=await Promise.all([fetch("/.netlify/functions/windguru?type=mix",{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"})]);
-  const mix=await mixRes.json(),spot=await spotRes.json();
+  const [mixRes,spotRes,waveRes]=await Promise.all([fetch("/.netlify/functions/windguru?type=mix",{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=spot",{cache:"no-store"}),fetch("/.netlify/functions/windguru?type=waves",{cache:"no-store"}).catch(()=>null)]);
+  const mix=await mixRes.json(),spot=await spotRes.json(),waves=waveRes?.ok?await waveRes.json():null;
   if(!mixRes.ok)throw Error(mix.error||"Windguru Mix request returned "+mixRes.status);
   if(!spotRes.ok)throw Error(spot.error||"Individual model request returned "+spotRes.status);
-  wgMix=mix;wgSpot=spot;wgRaw=wgMix;
+  wgMix=mix;wgSpot=spot;wgWaves=waves;wgRaw=wgMix;
   const models=spot.forecasts||[];
   wgSelect.innerHTML='<option value="mix">Windguru Mix</option>'+models.map(m=>'<option value="'+String(m.model).replace(/[^a-zA-Z0-9_-]/g,"")+'">'+String(m.model_name||m.model).replace(/[&<>"]/g,"")+'</option>').join("");
   wgSelect.value="mix";wgRender("mix");
