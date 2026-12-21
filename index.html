@@ -278,7 +278,7 @@ function wgRender(modelKey){
  });
  document.getElementById("wgForecastRows").innerHTML=rows.join("")||'<tr><td colspan="7" style="padding:18px">No forecast rows available.</td></tr>';
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from. Swell height and period are not supplied in this model response.;
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows. Wind arrows point in the direction the wind is travelling; degrees show the direction it is coming from. Swell height and period are not supplied in this model response.";
 }
 async function loadWindguru(){
  const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
