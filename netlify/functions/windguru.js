@@ -2,12 +2,14 @@ exports.handler = async function (event) {
   const key = process.env.WINDGURU_API_KEY;
   if (!key) return { statusCode: 500, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "WINDGURU_API_KEY is not configured in Netlify" }) };
   const type = event.queryStringParameters?.type || "mix";
+  const spotId = String(event.queryStringParameters?.spot || "47757");
+  if (!/^\\d+$/.test(spotId)) return { statusCode: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Invalid Windguru spot ID" }) };
   if (type !== "mix" && type !== "spot" && type !== "waves") return { statusCode: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Use type=mix, type=spot or type=waves" }) };
-  const endpoint = type === "mix" ? "/v1/forecast/spot/47757/mix" : "/v1/forecast/spot/47757";
+  const endpoint = type === "mix" ? `/v1/forecast/spot/${spotId}/mix` : `/v1/forecast/spot/${spotId}`;
   try {
     if (type === "waves") {
-      const waveUrl = new URL("https://api.windguru.cz/v1/forecast/spot/47757");
-      waveUrl.searchParams.set("models", "gwam");
+      const waveUrl = new URL(`https://api.windguru.cz/v1/forecast/spot/${spotId}`);
+      waveUrl.searchParams.set("models", "gfs");
       const waveResponse = await fetch(waveUrl.toString(), {
         headers: { "Authorization": "Bearer " + key, "Accept": "application/json" }
       });
