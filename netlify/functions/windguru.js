@@ -20,6 +20,19 @@ exports.handler = async function (event) {
       if (!wr.ok) return { statusCode: wr.status, headers: { "content-type": "application/json" }, body: waveBody };
       return { statusCode: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=900" }, body: JSON.stringify({ ...JSON.parse(waveBody), selected_wave_model: selected }) };
     }
+    if (type === "waves") {
+      const waveUrl = new URL("https://api.windguru.cz/v1/forecast/spot/47757");
+      waveUrl.searchParams.append("models", "gwam");
+      const waveResponse = await fetch(waveUrl.toString(), {
+        headers: { "Authorization": "Bearer " + key, "Accept": "application/json" }
+      });
+      const waveBody = await waveResponse.text();
+      return {
+        statusCode: waveResponse.status,
+        headers: { "content-type": "application/json", "cache-control": "public, max-age=900" },
+        body: waveBody
+      };
+    }
     const response = await fetch("https://api.windguru.cz" + endpoint, {
       headers: { "Authorization": "Bearer " + key, "Accept": "application/json" }
     });
