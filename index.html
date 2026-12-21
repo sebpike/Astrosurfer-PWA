@@ -132,8 +132,6 @@ function render(data,buoy){
  if(hc)hc.destroy();if(pc)pc.destroy();
  hc=new Chart(document.getElementById('heightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Significant height',data:rows.map(x=>x[2])},{label:'Maximum height',data:rows.map(x=>x[4]),borderColor:'#f4bd65',backgroundColor:'#f4bd6500',fill:false,tension:.28,pointRadius:0,borderWidth:2}]}});
  pc=new Chart(document.getElementById('periodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Significant period',data:rows.map(x=>x[3]),borderColor:'#9b9cf5',backgroundColor:'#9b9cf51c'},{label:'Maximum period',data:rows.map(x=>x[5]),borderColor:'#72c6a5',backgroundColor:'#72c6a500',fill:false,tension:.28,pointRadius:0,borderWidth:2}]}});
- mhc=new Chart(document.getElementById('maxHeightChart'),{...base,options:options('m'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Maximum wave height',data:rows.map(x=>x[4]),borderColor:'#f4bd65',backgroundColor:'#f4bd651c'}]}});
- mpc=new Chart(document.getElementById('maxPeriodChart'),{...base,options:options('s'),data:{...base.data,datasets:[{...base.data.datasets[0],label:'Maximum wave period',data:rows.map(x=>x[5]),borderColor:'#72c6a5',backgroundColor:'#72c6a51c'}]}});
  document.getElementById('status').textContent='Live feed connected · refreshes every 10 minutes.';
  document.getElementById('status').className='status';
 }
