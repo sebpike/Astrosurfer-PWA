@@ -83,10 +83,14 @@ nav{position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(saf
 <div class="pws-tile"><div class="name">Model run</div><div class="val" id="wgRun">—</div></div>
 <div class="pws-tile"><div class="name">Resolution</div><div class="val" id="wgResolution">—</div></div>
 </div>
-<div class="section"><h2>Wind forecast</h2><small id="wgPeriod">Loading…</small></div>
-<div class="chart-card"><div class="chart-title">Wind speed and gust</div><div class="pws-chart"><canvas id="wgWindChart"></canvas></div></div>
-<div class="chart-card"><div class="chart-title">Wind direction · degrees</div><div class="pws-chart"><canvas id="wgDirChart"></canvas></div></div>
-<div id="wgWaveArea" hidden><div class="section"><h2>Wave forecast</h2></div><div class="chart-card"><div class="chart-title">Wave conditions</div><div class="pws-chart"><canvas id="wgWaveChart"></canvas></div></div></div>
+<div class="section"><h2>Hourly forecast</h2><small id="wgPeriod">Loading… · 3-hour intervals</small></div>
+<div class="chart-card" style="overflow:hidden;padding:0">
+<div style="overflow-x:auto;max-height:68vh;overflow-y:auto">
+<table id="wgForecastTable" style="width:100%;min-width:650px;border-collapse:collapse;font-size:13px;text-align:center">
+<thead style="position:sticky;top:0;background:#17384b;z-index:2"><tr>
+<th style="padding:13px 9px;text-align:left">Date / time</th><th style="padding:13px 9px">Swell</th><th style="padding:13px 9px">Period</th><th style="padding:13px 9px">Wind</th><th style="padding:13px 9px">Gust</th><th style="padding:13px 9px">Direction</th>
+</tr></thead><tbody id="wgForecastRows"></tbody></table>
+</div></div>
 <div class="pws-sub" id="wgMixInfo" style="line-height:1.5;margin:10px 0"></div>
 <div class="status" id="wgStatus">Loading Windguru forecast…</div>
 <a href="https://www.windguru.cz/47757" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:#b8d5e1;padding:12px">Open Windguru website ↗</a>
@@ -254,23 +258,27 @@ function wgRender(modelKey){
  const f=(wgRaw.forecasts||[]).find(x=>mix||x.model===modelKey);
  if(!f){document.getElementById("wgStatus").textContent="No forecast data for this model.";return;}
  const times=f.time||[],labels=times.map(wgLabel),spd=wgFirst(f,["WINDSPD"]),gust=wgFirst(f,["GUST"]),dir=wgFirst(f,["WINDDIR"]),temp=wgFirst(f,["TMP"]);
- const valid=(a)=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
+ const valid=a=>Array.isArray(a)?a.find(v=>v!==null&&v!==undefined):null;
+ const findWave=patterns=>{const key=Object.keys(f).find(k=>patterns.test(k)&&Array.isArray(f[k]));return key?f[key]:null;};
+ const swell=findWave(/^(HTSGW|SWELL|SWELLHT|WVHT|HTSGW)$/i),period=findWave(/^(PERPW|SWPER|SWELLPER|PERIOD|TP)$/i);
  document.getElementById("wgWind").textContent=valid(spd)==null?"—":Number(valid(spd)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgGust").textContent=valid(gust)==null?"—":Number(valid(gust)).toFixed(1)+" "+wgUnit("wind");
  document.getElementById("wgDir").textContent=valid(dir)==null?"—":Math.round(valid(dir))+"°";
  document.getElementById("wgTemp").textContent=valid(temp)==null?"—":Number(valid(temp)).toFixed(1)+" "+wgUnit("temp");
  document.getElementById("wgRun").textContent=f.run||"—";
  document.getElementById("wgResolution").textContent=f.resolution_km?f.resolution_km+" km":"—";
- document.getElementById("wgPeriod").textContent=times.length?labels[0]+" – "+labels[labels.length-1]: "No time data";
- [wgWindChart,wgDirChart,wgWaveChart].forEach(ch=>{if(ch)ch.destroy();});
- const ds=[];if(spd)ds.push({label:"Wind speed",data:spd,borderColor:"#56d4e5",borderWidth:2,tension:.25,pointRadius:0});if(gust)ds.push({label:"Gust",data:gust,borderColor:"#f4bd65",borderWidth:2,tension:.25,pointRadius:0});
- wgWindChart=wgChart(document.getElementById("wgWindChart"),labels,ds,wgUnit("wind"));
- wgDirChart=wgChart(document.getElementById("wgDirChart"),labels,[{label:"Direction",data:dir||[],borderColor:"#a78bfa",borderWidth:2,stepped:true,pointRadius:0,spanGaps:false}],"degrees",false);
- const waveKeys=Object.keys(f).filter(k=>/WAVE|SWELL|HTSGW|PERPW|DIRPW/i.test(k)&&Array.isArray(f[k]));
- const waveArea=document.getElementById("wgWaveArea");
- if(waveKeys.length){waveArea.hidden=false;wgWaveChart=wgChart(document.getElementById("wgWaveChart"),labels,waveKeys.slice(0,4).map((k,i)=>({label:k,data:f[k],borderWidth:2,pointRadius:0,tension:.2})),wgUnit("wave"));}else waveArea.hidden=true;
+ document.getElementById("wgPeriod").textContent=times.length?labels[0]+" – "+labels[labels.length-1]+" · 3-hour intervals":"No time data";
+ const compass=d=>{if(d==null||!Number.isFinite(Number(d)))return "—";const dirs=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];return dirs[Math.round(((Number(d)%360)+360)%360/22.5)%16];};
+ const rows=[];let last=-Infinity;
+ times.forEach((t,i)=>{const ms=new Date(t).getTime();if(!Number.isFinite(ms))return;if(last!==-Infinity&&ms-last<2.8*3600000)return;last=ms;
+ const cell=a=>Array.isArray(a)&&a[i]!=null&&Number.isFinite(Number(a[i]))?Number(a[i]):null;
+ const val=(v,n=1)=>v==null?"—":v.toFixed(n);
+ const d=cell(dir);
+ rows.push("<tr style='border-top:1px solid #24485d'><td style='padding:12px 9px;text-align:left;white-space:nowrap'><strong>"+new Date(t).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"})+"</strong><br><span style='color:#9bb2c1'>"+new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span></td><td>"+val(cell(swell))+" m</td><td>"+val(cell(period))+" s</td><td>"+val(cell(spd))+"</td><td>"+val(cell(gust))+"</td><td style='white-space:nowrap'>"+(d==null?"—":"<span style='display:inline-block;font-size:20px;transform:rotate("+d+"deg)'>↑</span> "+compass(d))+"</td></tr>");
+ });
+ document.getElementById("wgForecastRows").innerHTML=rows.join("")||'<tr><td colspan="6" style="padding:18px">No forecast rows available.</td></tr>';
  document.getElementById("wgMixInfo").textContent=mix&&arr.length?"Blend sources: "+arr.map(x=>x.model_name||x.model).join(", "):"";
- document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+times.length+" forecast points · cached according to Windguru API.";
+ document.getElementById("wgStatus").textContent="Windguru forecast loaded · "+rows.length+" forecast rows · direction arrows show the direction the wind is coming from.";
 }
 async function loadWindguru(){
  const status=document.getElementById("wgStatus");status.textContent="Loading Windguru forecast…";
